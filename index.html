@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle Accelerator Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+/* VOICE: a precise lab instrument, calm and exact.
+   IDEA: an accelerator control-room console: one live view, its dials beside it, readouts below.
+   PICTURE: the live machine (ring, detector, diffraction screen) drawn large and moving.
+   COLOUR+TYPE: oxford blue band, white panels, magenta for live results; Red Hat Display + Text.
+   LAYOUT: band with tabs, then stage | controls, readouts under the stage; stacks under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#070f26);--panel:light-dark(#ffffff,#0e1a3d);--ink:light-dark(#0b1f4b,#e8ecf6);--mute:light-dark(#4a5778,#a5b0cc);--line:light-dark(#d5dbe8,#22325e);--band:#0b1f4b;--hot:#e0115f;--cyan:#20a8d8;--gold:#d99a1e;--stage:#070f26}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Red Hat Text',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Red Hat Display',system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.band{background:var(--band);color:#fff;padding:22px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;max-width:1320px;margin:0 auto}
+.top h1{font-size:clamp(28px,4vw,44px)}
+.top p{margin:6px 0 0;color:#c7d0ea;max-width:60ch}
+.seg{display:inline-flex;background:rgba(255,255,255,.08);border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;color:#dfe5f5;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--band);font-weight:700}
+.tabs{display:flex;gap:4px;max-width:1320px;margin:18px auto 0;overflow-x:auto}
+.tabs a{flex:none;color:#c7d0ea;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<style>
+.band{background:var(--band);color:#fff;padding:22px max(4vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;max-width:1320px;margin:0 auto}
+.top h1{font-size:clamp(28px,4vw,44px)}
+.top p{margin:6px 0 0;color:#c7d0ea;max-width:62ch}
+.badge{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 12px;font-size:14px;color:#dfe5f5;max-width:300px}
+.tabs{display:flex;gap:4px;max-width:1320px;margin:18px auto 0;overflow-x:auto}
+.tabs a{flex:none;color:#c7d0ea;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:700;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.seg{display:inline-flex;border-radius:999px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;min-height:40px;padding:6px 14px;border-radius:999px;cursor:pointer}
+.mh{grid-column:1/-1;font-size:17px;margin:10px 0 0;color:var(--ink)}
+.ok{color:#14915a;font-weight:700}
+table.an{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+table.an th,table.an td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+table.an th{font-family:'Red Hat Display',system-ui,sans-serif}
+</style>
+<header class="band">
+<div class="top">
+<div><h1>Particle Accelerator Lab</h1><p>Pick a particle, set the machine, and watch the fields work. Every number comes from the SPH4U fields formula sheet, and the readouts show how the formulas connect.</p></div>
+<div class="badge">Grade 12 formulas only: kinematics, dynamics, momentum, energy, circular motion, and gravitational, electric and magnetic fields.</div>
+</div>
+<nav class="tabs"><a href="#accelerate" data-t="accelerate">Accelerate</a><a href="#collide" data-t="collide">Collide</a><a href="#connections" data-t="connections">Connections</a></nav>
+</header>
+<style>
+.wrap{max-width:1320px;margin:0 auto;padding:20px max(4vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.stage{position:relative;height:min(62vh,540px);min-height:360px;background:var(--stage);border-radius:16px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.stage .hud{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);color:#e8ecf6;font-size:14px;pointer-events:none;background:rgba(7,15,38,.78);padding:6px 10px;border-radius:10px}
+.alert{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--hot);color:#fff;padding:8px 14px;border-radius:999px;font-weight:700;font-size:14px;display:none;max-width:90%;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;font-weight:700}
+.btn.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+.sparks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.spark{position:relative;height:120px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.spark canvas{position:absolute;inset:0;width:100%;height:100%}
+.spark b{position:absolute;left:10px;top:6px;font-size:13px;color:var(--mute);font-weight:500}
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:12px}
+.m{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.m .l{font-size:13px;color:var(--mute)}
+.m .v{font-family:'Red Hat Display',system-ui,sans-serif;font-size:18px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.m .v.hot{color:var(--hot)}
+.m .f{font-size:13px;color:var(--mute);font-style:italic}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+<main class="wrap">
+<section>
+<div class="stage" id="stage"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="alert" id="alert"></div></div>
+<div class="row" style="margin-top:12px" id="actions"></div>
+<div class="sparks" id="sparks"><div class="spark"><b>Speed v per lap</b><canvas id="s1"></canvas></div><div class="spark"><b>Magnetic field B per lap</b><canvas id="s2"></canvas></div></div>
+<div id="extra"></div>
+<div class="metrics" id="metrics"></div>
+<p class="note" id="foot"></p>
+</section>
+<style>
+.side h2{font-size:20px;margin-bottom:10px}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin-bottom:6px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 8px;text-align:left;cursor:pointer;min-height:56px}
+.chip .s{font-family:'Red Hat Display',system-ui,sans-serif;font-weight:700;font-size:17px}
+.chip .d{font-size:13px;color:var(--mute);line-height:1.2}
+.chip[aria-pressed=true]{border-color:var(--hot);box-shadow:inset 0 0 0 2px var(--hot)}
+.chip.b[aria-pressed=true]{border-color:var(--cyan);box-shadow:inset 0 0 0 2px var(--cyan)}
+.ctl{margin-top:14px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500}
+.ctl label span{color:var(--hot);font-weight:700;white-space:nowrap}
+.ctl input[type=range]{width:100%;height:32px;accent-color:var(--hot)}
+.ctl select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 10px;font-size:16px}
+.ctl .h{font-size:13px;color:var(--mute)}
+.pres{display:flex;flex-wrap:wrap;gap:6px}
+.pres .btn{font-size:14px;min-height:40px;padding:6px 10px;font-weight:500}
+.seg.pick{background:var(--bg)}.seg.pick button{color:var(--ink)}.seg.pick button[aria-pressed=true]{background:var(--hot);color:#fff}
+.info{margin-top:14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<style>.seg.pick{background:var(--bg)}.seg.pick button{color:var(--ink)}.seg.pick button[aria-pressed=true]{background:var(--hot);color:#fff}</style>
+<aside class="side">
+<div class="card">
+<h2 id="libh">Particle library</h2>
+<div class="row" id="abpick" style="margin-bottom:8px"></div>
+<div class="lib" id="lib"></div>
+<div id="pinfo" style="font-size:14px;color:var(--mute)"></div>
+<div id="presets" class="ctl"></div>
+<div id="ctls"></div>
+<div class="info" id="info"></div>
+</div>
+</aside>
+</main>
+<script>
+{
+/* constants from the SPH4U formula sheet */
+const k=9.0e9,e=1.602e-19,G=6.67e-11,g=9.8,mu0=4*Math.PI*1e-7,c=3.0e8;
+const LIB=[
+ {id:'e',s:'e⁻',n:'Electron',m:9.11e-31,q:-1},{id:'p',s:'p⁺',n:'Proton',m:1.673e-27,q:1},{id:'n',s:'n',n:'Neutron',m:1.675e-27,q:0},
+ {id:'d',s:'d⁺',n:'Deuteron',m:3.344e-27,q:1},{id:'a',s:'α²⁺',n:'Alpha particle',m:6.645e-27,q:2},{id:'C',s:'C⁶⁺',n:'Carbon-12 ion',m:1.993e-26,q:6},
+ {id:'O',s:'O⁸⁺',n:'Oxygen-16 ion',m:2.656e-26,q:8},{id:'Au',s:'Au⁷⁹⁺',n:'Gold-197 ion',m:3.271e-25,q:79},{id:'U',s:'U⁹²⁺',n:'Uranium-238 ion',m:3.953e-25,q:92},
+ {id:'oil',s:'oil',n:'Charged oil drop',m:3.0e-15,q:5},{id:'dust',s:'dust',n:'Charged dust grain',m:1.0e-12,q:1000}];
+const P=id=>LIB.find(x=>x.id===id);
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹',sup=n=>String(n).replace(/-/g,'⁻').replace(/\d/g,d=>SUP[d]);
+function sci(x,d=3){if(!isFinite(x))return '∞';if(x===0)return '0';const a=Math.abs(x);if(a>=1e-2&&a<1e4)return +x.toPrecision(d)+'';const ex=Math.floor(Math.log10(a));return (x/10**ex).toFixed(d-1)+'×10'+sup(ex);}
+const eVs=J=>{const v=J/e;return v>=1e6?sci(v/1e6)+' MeV':v>=1e3?sci(v/1e3)+' keV':sci(v)+' eV';};
+const $=id=>document.getElementById(id);
+const st={tab:'accelerate'};
+const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0;
+function fit(){const r=cv.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*dp;cv.height=H*dp;cx.setTransform(dp,0,0,dp,0,0);}
+const ro=new ResizeObserver(()=>{fit();if(st.tab==='collide')cReset(false);});ro.observe($('stage'));
+function txt(t,x,y,col,al,sz){cx.font=(sz||14)+'px "Red Hat Text",system-ui,sans-serif';cx.textAlign=al||'left';cx.fillStyle=col||'#e8ecf6';cx.fillText(t,x,y);}
+function arrow(x1,y1,x2,y2,col,lw){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,s=Math.max(8,lw*3);cx.strokeStyle=cx.fillStyle=col;cx.lineWidth=lw;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2-ux*s*.7,y2-uy*s*.7);cx.stroke();cx.beginPath();cx.moveTo(x2,y2);cx.lineTo(x2-ux*s-uy*s*.5,y2-uy*s+ux*s*.5);cx.lineTo(x2-ux*s+uy*s*.5,y2-uy*s-ux*s*.5);cx.fill();}
+function bsym(x,y,out,r){cx.strokeStyle='rgba(127,211,240,.8)';cx.fillStyle='rgba(127,211,240,.8)';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,r,0,7);cx.stroke();if(out){cx.beginPath();cx.arc(x,y,r*.3,0,7);cx.fill();}else{cx.beginPath();cx.moveTo(x-r*.6,y-r*.6);cx.lineTo(x+r*.6,y+r*.6);cx.moveTo(x+r*.6,y-r*.6);cx.lineTo(x-r*.6,y+r*.6);cx.stroke();}}
+function alertMsg(t){const a=$('alert');a.textContent=t||'';a.style.display=t?'block':'none';}
+function render(groups){$('metrics').innerHTML=groups.map(([t,rows])=>`<h3 class="mh">${t}</h3>`+rows.map(([l,v,c2,f])=>`<div class="m"><div class="l">${l}</div><div class="v ${c2||''}">${v}</div>${f?`<div class="f">${f}</div>`:''}</div>`).join('')).join('');}
+const tick=(a,b)=>Math.abs(a-b)<=1e-6*Math.max(Math.abs(a),Math.abs(b),1e-300)?'<span class="ok">match ✓</span>':'';
+
+/* controls */
+function slider(o){const lg=o.log,toS=v=>lg?Math.log10(v):v;
+ return `<div class="ctl"><label for="${o.k}">${o.l}<span id="${o.k}_v"></span></label><input type="range" id="${o.k}" min="${toS(o.min)}" max="${toS(o.max)}" step="${o.step||(lg?0.01:(o.max-o.min)/200)}" value="${toS(o.val())}" data-log="${lg?1:0}">${o.h?`<div class="h">${o.h}</div>`:''}</div>`;}
+function bindSliders(list){list.forEach(o=>{const el=$(o.k);if(!el)return;const show=()=>{$(o.k+'_v').textContent=o.f(o.val());};el.oninput=()=>{const v=el.dataset.log==='1'?10**+el.value:+el.value;o.set(v);show();onChange();};show();});}
+let onChange=()=>{},libChanged=()=>{},pickSlot='A';
+function selectCtl(id,l,opts,val,set){return{html:`<div class="ctl"><label for="${id}">${l}</label><select id="${id}">${opts.map(([v,t])=>`<option value="${v}"${v===val?' selected':''}>${t}</option>`).join('')}</select></div>`,bind:()=>{$(id).onchange=ev=>{set(ev.target.value);onChange();};}};}
+function presets(list,fn){$('presets').innerHTML='<label style="font-size:14px;font-weight:500">Presets</label><div class="pres">'+list.map(([k2,t])=>`<button class="btn" data-p="${k2}">${t}</button>`).join('')+'</div>';$('presets').querySelectorAll('button').forEach(b=>b.onclick=()=>fn(b.dataset.p));}
+function renderLib(sel){
+ $('lib').innerHTML=LIB.map(p=>{const a=sel.A===p.id,b=sel.B===p.id;return `<button class="chip${b&&!a?' b':''}" data-id="${p.id}" aria-pressed="${a||b}"><div class="s">${p.s}</div><div class="d">${p.n}<br>q = ${p.q>0?'+':''}${p.q}e</div></button>`;}).join('');
+ const p=P(sel[pickSlot]||sel.A);
+ $('pinfo').innerHTML=`<b>${p.n}</b>: m = ${sci(p.m)} kg, q = ${sci(p.q*e)} C (q = Ne, N = ${p.q})`+(p.q===0?' · <b style="color:var(--hot)">no charge, so no electric or magnetic force</b>':'');}
+document.addEventListener('click',ev=>{const ch=ev.target.closest('.chip');if(!ch)return;libChanged(ch.dataset.id);});
+function pickUI(show){$('abpick').innerHTML=show?`<div class="seg pick"><button data-s="A" aria-pressed="${pickSlot==='A'}">${show[0]}</button><button data-s="B" aria-pressed="${pickSlot==='B'}">${show[1]}</button></div>`:'';
+ $('abpick').querySelectorAll('button').forEach(b=>b.onclick=()=>{pickSlot=b.dataset.s;libChanged(null);});}
+
+/* =============== ACCELERATE =============== */
+const A={pid:'p',R:5,dV:1e4,dd:.1,v0:2e6,auto:true,Bman:.02,ap:.05,rate:3,ramp:true,run:true,N:200,Lc:.5,sp:1e-3,vac:true,foc:true};
+let AS;
+const NB=12;
+function aReset(){const p=P(A.pid);AS={K:.5*p.m*A.v0*A.v0,lap:0,t:0,dist:0,lost:null,doom:null,limit:false,th:0,hist:[],acc:0,parts:Array.from({length:NB},(_,i)=>({off:0,y:0,lost:false,lth:0,ly:0})),fall0:0,airT:0};aRec();}
+function aState(){const p=P(A.pid),q=Math.abs(p.q*e),v=Math.sqrt(2*AS.K/p.m),pm=p.m*v,Bn=q?pm/(q*A.R):0,B=A.auto?Bn:A.Bman,rr=q&&B?pm/(q*B):Infinity;
+ const Fm=q*v*B,Fg=p.m*g,falls=q&&(!A.foc||Fg>Fm);return{p,q,v,pm,Bn,B,rr,T:2*Math.PI*A.R/v,gain:q*A.dV,Fm,Fg,falls};}
+function aRec(){const s=aState();AS.hist.push([AS.lap,s.v,s.B]);if(AS.hist.length>600)AS.hist=AS.hist.filter((_,i)=>i%2===0);}
+/* radius of the real path at ring angle th, for a circle of radius ra that starts tangent to the ring at th = 0 */
+function rhoAt(th,ra){const d=A.R-ra,disc=ra*ra-d*d*Math.sin(th)**2;if(disc<0)return NaN;return d*Math.cos(th)+Math.sqrt(disc);}
+function hitAngle(ra){if(!isFinite(ra))return 0;for(let i=1;i<=720;i++){const th=i/720*2*Math.PI,rh=rhoAt(th,ra);if(isNaN(rh)||Math.abs(rh-A.R)>A.ap)return th;}return null;}
+function aStep(dt){if(!A.run||AS.lost)return;const s0=aState();if(!s0.q)return;
+ AS.th+=2*Math.PI*Math.min(A.rate,1.2)*dt;if(!A.vac)AS.airT+=dt;
+ if(AS.doom){const thm=AS.th-AS.doom.lap0;if(thm>=AS.doom.th){AS.lost={type:AS.doom.type,th:AS.doom.lap0+AS.doom.th,t0:performance.now()};AS.th=AS.lost.th;}return;}
+ AS.acc+=A.rate*dt;let n=Math.min(5000,Math.floor(AS.acc));AS.acc-=n;
+ for(let i=0;i<n;i++){const s=aState();
+  if(!A.auto){const h=hitAngle(s.rr);if(h!==null){AS.doom={type:'B',th:h,lap0:Math.floor(AS.th/(2*Math.PI))*2*Math.PI+ (AS.th%(2*Math.PI)>h?2*Math.PI:0)};AS.doom.lap0=AS.th-(AS.th%(2*Math.PI));if(AS.th%(2*Math.PI)>h)AS.doom.lap0+=2*Math.PI;break;}}
+  if(s.falls){const tl=Math.sqrt(2*A.ap/g);if(AS.t+s.T>=tl){const th=2*Math.PI*Math.max(0,(tl-AS.t)/s.T);AS.doom={type:'g',th:Math.max(.05,th),lap0:AS.th-(AS.th%(2*Math.PI))};break;}}
+  if(!A.vac){let alive=0;AS.parts.forEach(pt=>{if(pt.lost)return;pt.off+=(Math.random()-.5)*.5*A.ap;pt.y+=(Math.random()-.5)*.5*A.ap;if(Math.abs(pt.off)>A.ap||Math.abs(pt.y)>A.ap){pt.lost=true;pt.lth=AS.th;pt.ly=pt.y;}else alive++;});
+   if(!alive){AS.lost={type:'air',th:AS.th,t0:performance.now()};break;}}
+  AS.t+=s.T;AS.dist+=2*Math.PI*A.R;AS.lap++;if(A.ramp&&!AS.limit){AS.K+=s.gain;if(Math.sqrt(2*AS.K/s.p.m)>.1*c)AS.limit=true;}
+  if(i%Math.max(1,Math.floor(n/40))===0)aRec();}}
+/* ---------- 3D view ---------- */
+const V3={az:.6,el:.62,drag:null};
+const RW=3,PW=.34,PH=.24,DC=14;
+function P3(x,y,z){const ca=Math.cos(V3.az),sa=Math.sin(V3.az),x1=x*ca+z*sa,z1=-x*sa+z*ca,ce=Math.cos(V3.el),se=Math.sin(V3.el),y2=y*ce-z1*se,z2=y*se+z1*ce,F=Math.min(W*1.45,H*1.9),s=F/(DC-z2);return[W/2+x1*s,H*.47-y2*s,z2];}
+const ringPt=(th,rw,y)=>[rw*Math.cos(th),y,rw*Math.sin(th)];
+function poly3(pts,fill,stroke,lw){cx.beginPath();pts.forEach((p,i)=>{const r=P3(...p);i?cx.lineTo(r[0],r[1]):cx.moveTo(r[0],r[1]);});cx.closePath();if(fill){cx.fillStyle=fill;cx.fill();}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=lw||1.5;cx.stroke();}}
+function line3(pts,col,lw,dash){cx.beginPath();pts.forEach((p,i)=>{const r=P3(...p);i?cx.lineTo(r[0],r[1]):cx.moveTo(r[0],r[1]);});cx.strokeStyle=col;cx.lineWidth=lw;cx.setLineDash(dash||[]);cx.stroke();cx.setLineDash([]);}
+function arrow3(a,b,col,lw){const p=P3(...a),q=P3(...b);arrow(p[0],p[1],q[0],q[1],col,lw);return q;}
+function label3(t,pt,col,al,sz){const p=P3(...pt);cx.font=(sz||14)+'px "Red Hat Text",system-ui,sans-serif';cx.textAlign=al||'left';cx.lineWidth=4;cx.strokeStyle='rgba(7,15,38,.9)';cx.strokeText(t,p[0],p[1]);cx.fillStyle=col;cx.fillText(t,p[0],p[1]);}
+/* where a particle is drawn: ring angle th, radial offset (m), vertical offset (m), mapped into the exaggerated pipe */
+function partPos(th,offR,offY){const rw=RW+Math.max(-2.2,Math.min(2.2,offR/A.ap))*PW,y=Math.max(-6,Math.min(1.6,offY/A.ap))*PH;return ringPt(th,rw,y);}
+function aDraw(){const s=aState();cx.clearRect(0,0,W,H);if(!A.run&&!V3.drag)V3.az+=0;else if(!V3.drag)V3.az+=.0012;
+ const pos=s.p.q>0,now=performance.now();
+ // floor
+ for(let i=-4;i<=4;i++){line3([[-4.5,-1.9,i],[4.5,-1.9,i]],'rgba(120,140,190,.10)',1);line3([[i,-1.9,-4.5],[i,-1.9,4.5]],'rgba(120,140,190,.10)',1);}
+ // vacuum chamber (beam pipe): translucent tube band
+ const ring=(rw,y)=>{const a=[];for(let i=0;i<=96;i++)a.push(ringPt(i/96*2*Math.PI,rw,y));return a;};
+ const inner=ring(RW-PW,0),outer=ring(RW+PW,0);
+ cx.beginPath();outer.forEach((p,i)=>{const r=P3(...p);i?cx.lineTo(r[0],r[1]):cx.moveTo(r[0],r[1]);});inner.slice().reverse().forEach(p=>{const r=P3(...p);cx.lineTo(r[0],r[1]);});cx.closePath();cx.fillStyle=A.vac?'rgba(140,170,230,.10)':'rgba(200,160,120,.16)';cx.fill();
+ [[RW-PW,-PH],[RW+PW,-PH],[RW-PW,PH],[RW+PW,PH]].forEach(([rw,y])=>line3(ring(rw,y),A.vac?'rgba(160,185,235,.35)':'rgba(220,170,120,.45)',1.2));
+ // air molecules when the vacuum is off
+ if(!A.vac){for(let i=0;i<160;i++){const th=(i*2.39996+AS.airT*.05*((i%7)-3))%(2*Math.PI),ro=RW+((i*37)%100/100-.5)*2*PW*.9,y=((i*53)%100/100-.5)*2*PH*.9;const p=P3(...ringPt(th,ro,y));cx.fillStyle='rgba(220,200,170,.55)';cx.beginPath();cx.arc(p[0],p[1],1.8,0,7);cx.fill();}}
+ // ideal orbit
+ line3(ring(RW,0),'rgba(255,255,255,.18)',1,[4,6]);
+ // predicted path for manual B (dashed red) until the wall
+ if(!A.auto&&s.q&&isFinite(s.rr)){const pts=[];let hit=null;for(let i=0;i<=360;i++){const th=i/360*2*Math.PI,rh=rhoAt(th,s.rr);if(isNaN(rh)){hit=th;break;}const dev=rh-A.R;pts.push(partPos(th+(AS.doom?AS.doom.lap0:AS.th-(AS.th%(2*Math.PI))),dev,0));if(Math.abs(dev)>A.ap){hit=th;break;}}
+  line3(pts,'#ff4d7e',2.5,[8,6]);if(hit!==null){const lp=pts[pts.length-1];label3('predicted path hits the wall',lp,'#ff9bbb','center',13);}}
+ // predicted fall (dashed) for gravity
+ if(s.falls&&s.q){const base=AS.lost&&AS.lost.type==='g'?AS.lost.th:AS.th;const pts=[];for(let i=0;i<=30;i++){const y=-(i/30)*1.9;pts.push([ (RW)*Math.cos(base+.15*i/30),y,RW*Math.sin(base+.15*i/30)]);}line3(pts,'#ffb347',2.5,[8,6]);label3('gravity pulls it out of the pipe',[RW*Math.cos(base),-1.2,RW*Math.sin(base)],'#ffcf8a','left',13);}
+ // dipole magnets: boxes, brightness follows B
+ const B0=AS.hist[0]?AS.hist[0][2]:s.B,fr=Math.max(0,Math.min(1,.2+(Math.log10(Math.max(s.B,1e-30))-Math.log10(Math.max(B0,1e-30)))/2));
+ const faces=[];for(let i=0;i<12;i++){const ac=(i+.5)*Math.PI/6,a0=ac-.18,a1=ac+.18,ri=RW-PW-.12,ro=RW+PW+.12,yt=PH+.1,yb=-PH-.1,n=4;
+  for(let j=0;j<n;j++){const u=a0+(a1-a0)*j/n,w=a0+(a1-a0)*(j+1)/n;faces.push([ringPt(u,ro,yb),ringPt(w,ro,yb),ringPt(w,ro,yt),ringPt(u,ro,yt)]);}
+  const top=[];for(let j=0;j<=n;j++)top.push(ringPt(a0+(a1-a0)*j/n,ro,yt));for(let j=n;j>=0;j--)top.push(ringPt(a0+(a1-a0)*j/n,ri,yt));faces.push(top);}
+ faces.map(q=>({q,d:q.reduce((a,p)=>a+P3(...p)[2],0)/q.length})).sort((a,b)=>a.d-b.d).forEach(o=>poly3(o.q,`rgba(32,140,216,${.14+.3*fr})`,`rgba(120,190,240,${.35+.4*fr})`,1));
+ // B arrows through the magnets
+ if(s.q)for(let i=0;i<12;i+=2){const ac=(i+.5)*Math.PI/6,up=pos;arrow3(ringPt(ac,RW+PW+.25,up?-.55:.55),ringPt(ac,RW+PW+.25,up?.55:-.55),'#7fd3f0',2.5);}
+ // RF cavity
+ for(let k2=-1;k2<=1;k2++){const ringC=[];for(let i=0;i<24;i++){const t=i/24*2*Math.PI;ringC.push([RW+PW*1.1*Math.cos(t),PH*1.3*Math.sin(t),k2*.22]);}poly3(ringC,'rgba(242,169,59,.12)','#e0a23a',2.5);}
+ // bunch
+ const lostNow=AS.lost,th=AS.th;let lead=null;
+ AS.parts.forEach((pt,i)=>{let tt=th-i*.03,offR=pt.off,offY=pt.y;
+  if(!A.auto&&isFinite(s.rr)){const rh=rhoAt(((tt%(2*Math.PI))+2*Math.PI)%(2*Math.PI),s.rr);if(!isNaN(rh))offR+=rh-A.R;else offR+=A.ap*2;}
+  if(pt.lost){tt=pt.lth;offY=pt.ly;}
+  let P=partPos(tt,offR,offY);
+  if(lostNow&&lostNow.type==='g'){const el2=(now-lostNow.t0)/1000;const y=Math.max(-1.9,-.9*el2*el2*3);P=[P[0],y,P[2]];}
+  const p2=P3(...P);const alpha=pt.lost?.35:1-i/(NB+2);cx.fillStyle=pt.lost?`rgba(255,120,140,${alpha})`:`rgba(255,220,140,${alpha})`;cx.beginPath();cx.arc(p2[0],p2[1],i?3.2:7,0,7);cx.fill();
+  if(i===0)lead={P,tt};});
+ if(lostNow){const p2=P3(...lead.P),r=10+6*Math.sin(now/120);cx.strokeStyle='#ff4d7e';cx.lineWidth=3;cx.beginPath();cx.arc(p2[0],p2[1],r,0,7);cx.stroke();}
+ // vectors on the lead particle
+ if(s.q&&!lostNow&&lead){const tt=lead.tt,P=lead.P,ct=Math.cos(tt),st=Math.sin(tt);arrow3(P,[P[0]-ct*.75,P[1],P[2]-st*.75],'#7fd3f0',3);arrow3(P,[P[0]-st*.8,P[1],P[2]+ct*.8],'#ffffff',3);
+  label3('F_m',[P[0]-ct*.95,P[1],P[2]-st*.95],'#7fd3f0','center',14);label3('v',[P[0]-st*1.0,P[1],P[2]+ct*1.0],'#ffffff','center',14);}
+ // labels
+ label3('RF cavity: ε = ΔV/Δd',[RW+PW+.4,.45,0],'#f3c066','left',13);
+ label3(A.vac?'vacuum chamber: air pumped out':'AIR IN THE PIPE: vacuum off',ringPt(Math.PI*.5,RW+PW+.5,-.35),A.vac?'#a9c4f2':'#ffcf8a','center',13);
+ if(s.q)label3('B '+(pos?'points up':'points down')+' through the magnets',ringPt(Math.PI*1.05,RW+PW+.6,.6),'#7fd3f0','center',13);
+ label3('r = '+sci(A.R)+' m',[0,0,0],'rgba(232,236,246,.8)','center',13);
+ $('hud').innerHTML=`Lap ${AS.lap.toLocaleString()} · ${s.p.n} · B ${A.auto?'synchronized':'manual'} · ${A.vac?'vacuum on':'vacuum OFF'} · focusing ${A.foc?'on':'off'}<br>Drag to rotate · pipe width drawn larger so drifts are visible`+(A.rate>1.2?' · animation capped at 1.2 laps/s':'');
+ const L=AS.lost||AS.doom;
+ alertMsg(!s.q?'A neutral particle feels no electric or magnetic force: pick a charged one':L&&L.type==='B'?`Wrong B: r = mv/qB = ${sci(s.rr)} m, but the ring is ${sci(A.R)} m. The beam drifts ${s.rr>A.R?'outward':'inward'} into the wall.`:L&&L.type==='g'?`Gravity wins: F_g = ${sci(s.Fg)} N ${s.Fg>s.Fm?'is bigger than':'is not held by'} F_m = ${sci(s.Fm)} N${A.foc?'':' (focusing magnets off)'}. The beam falls out.`:L&&L.type==='air'?'Vacuum off: collisions with air molecules knocked every particle off course.':AS.limit?'Speed has reached 10% of the speed of light, the limit for Grade 12 formulas. Ramp paused: press Reset.':'');}
+/* drag to rotate */
+cv.addEventListener('pointerdown',ev=>{if(st.tab!=='accelerate')return;V3.drag={x:ev.clientX,y:ev.clientY,az:V3.az,el:V3.el};cv.setPointerCapture(ev.pointerId);});
+cv.addEventListener('pointermove',ev=>{if(!V3.drag)return;V3.az=V3.drag.az+(ev.clientX-V3.drag.x)*.008;V3.el=Math.max(.12,Math.min(1.35,V3.drag.el+(ev.clientY-V3.drag.y)*.006));});
+cv.addEventListener('pointerup',()=>{V3.drag=null;});cv.addEventListener('pointercancel',()=>{V3.drag=null;});
+function aMetrics(){const s=aState(),p=s.p,m=p.m,q=s.q,v1=s.v;if(!q){render([['This particle',[['Charge','0 C','hot','F = εq = 0 and F = qvB = 0']]]]);return;}
+ const eps=A.dV/A.dd,Fe=q*eps,a=Fe/m,v2E=Math.sqrt(v1*v1+2*s.gain/m),v2K=Math.sqrt(v1*v1+2*a*A.dd),dtc=2*A.dd/(v1+v2K),J=Fe*dtc,dp=m*(v2K-v1);
+ const Fm=s.Fm,ac=v1*v1/A.R,T1=2*Math.PI*A.R/v1,T2=2*Math.PI*m/(q*s.B),f=1/T1,Fg=s.Fg,FeN=k*q*q/A.sp**2,FGN=G*m*m/A.sp**2,I=s.B*A.Lc/(mu0*A.N),drop=.5*g*T1*T1,tFall=Math.sqrt(2*A.ap/g);
+ const err=[['Beam status',AS.lost?'LOST':AS.doom?'about to be lost':'circulating','hot',AS.lost?{B:'wrong B',g:'gravity',air:'air collisions'}[AS.lost.type]:'all checks passed'],
+  ['Orbit radius with this B','r = '+sci(s.rr)+' m','','r = mv/qB (ring is '+sci(A.R)+' m)'],['Largest drift from the ring',sci(Math.min(2*Math.abs(s.rr-A.R),1e9))+' m','',2*Math.abs(s.rr-A.R)>A.ap?'bigger than the pipe → hits the wall':'fits inside the pipe ('+sci(A.ap)+' m)'],
+  ['Fall under gravity in one lap',sci(drop)+' m','','Δd = ½gΔt² with Δt = T'],['Time to fall to the pipe wall',sci(tFall)+' s = '+sci(tFall/T1)+' laps','','Δt = √(2Δd/g)'],['Focusing magnets',A.foc?(Fg>Fm?'too weak: F_g > F_m':'hold the beam'):'off: everything falls','',A.foc?'can supply about F_m':'']];
+ render([['0 · What could go wrong',err],
+ ['1 · Electric field in the RF cavity (one pass)',[['Field strength','ε = '+sci(eps)+' N/C','hot','ε = ΔV / Δd'],['Electric force','F = '+sci(Fe)+' N','','F = εq'],['Acceleration in the gap','a = '+sci(a)+' m/s²','','F_net = ma'],['Time in the gap','Δt = '+sci(dtc)+' s','','Δd = ½(v₁ + v₂)Δt'],
+  ['Exit speed: energy route',sci(v2E)+' m/s','hot','ΔE = qΔV, E_k = ½mv²'],['Exit speed: kinematics route',sci(v2K)+' m/s '+tick(v2E,v2K),'','v₂² = v₁² + 2aΔd'],['Impulse in the gap','J = '+sci(J)+' N·s','','J = FΔt'],['Change in momentum','Δp = '+sci(dp)+' kg·m/s '+tick(J,dp),'','Δp = m(v₂ − v₁)'],['Work done by the field','W = '+sci(Fe*A.dd)+' J '+tick(Fe*A.dd,s.gain),'','W = FΔd cos 0° = qΔV']]],
+ ['2 · Magnetic field in the dipoles',[['B needed for this ring','B = '+sci(s.Bn)+' T','hot','qvB = mv²/r → B = mv / qr'],['B applied','B = '+sci(s.B)+' T','',A.auto?'synchronized to v':'manual'],['Magnetic force','F_m = '+sci(Fm)+' N','','F_m = qvB sin 90°'],['Work done by the magnet','W = 0 J','','W = FΔd cos 90° = 0, so speed is unchanged']]],
+ ['3 · Circular motion',[['Centripetal acceleration','a_c = '+sci(ac)+' m/s²','','a_c = v² / r'],['Net force needed','F_net = '+sci(m*ac)+' N '+(A.auto?tick(m*ac,Fm):''),'','F_net = ma_c (supplied by F_m)'],['Period from the ring','T = '+sci(T1)+' s','hot','T = 2πr / v'],['Period from the field','T = '+sci(T2)+' s '+(A.auto?tick(T1,T2):''),'','qvB = 4π²rm/T² → T = 2πm / qB'],['Frequency','f = '+sci(f)+' Hz','','f = 1 / T: the cavity must flip at this rate'],['Check','a_c = '+sci(4*Math.PI**2*A.R*f*f)+' m/s² '+tick(ac,4*Math.PI**2*A.R*f*f),'','a_c = 4π²rf²']]],
+ ['4 · Energy and momentum',[['Speed','v = '+sci(v1)+' m/s','hot',''],['Kinetic energy','E_k = '+sci(AS.K)+' J','hot','E_k = ½mv² ('+eVs(AS.K)+')'],['Momentum','p = '+sci(s.pm)+' kg·m/s','','p = mv'],['Momentum from energy','p = '+sci(Math.sqrt(2*m*AS.K))+' kg·m/s '+tick(s.pm,Math.sqrt(2*m*AS.K)),'','p = √(2mE_k)'],['Energy added per lap','ΔE = '+sci(s.gain)+' J','','ΔE = qΔV'],['Average power from the cavity','P = '+sci(s.gain/T1)+' W','','P = ΔE / Δt'],['Laps so far',AS.lap.toLocaleString(),'',''],['Time and distance',sci(AS.t)+' s, '+sci(AS.dist)+' m','','']]],
+ ['5 · Comparing the three fields',[['Gravity on one particle','F_g = '+sci(Fg)+' N','','F_g = mg'],['Magnetic ÷ gravity',sci(Fm/Fg)+'×','hot',Fm/Fg>100?'gravity can be ignored':'gravity matters here!'],['Electric push between neighbours','F_e = '+sci(FeN)+' N','','F_e = kq₁q₂ / r²'],['Gravity pull between neighbours','F_G = '+sci(FGN)+' N','','F_G = Gm₁m₂ / r²'],['Electric ÷ gravity (neighbours)',sci(FeN/FGN)+'×','','same r² in both, so the ratio is kq² / Gm²']]],
+ ['6 · Building the electromagnet',[['Current needed in the coil','I = '+sci(I)+' A','hot','B_coil = μ₀NI / L → I = BL / μ₀N'],['Force on each metre of coil wire','F = '+sci(I*s.B)+' N','','F = ILB sin 90°: the magnet pushes on its own wires']]]]);}
+function sparks(){const hs=AS.hist;[['s1',1,'#e0115f',' m/s'],['s2',2,'#20a8d8',' T']].forEach(([id,i,col,u])=>{const cn=$(id),r=cn.getBoundingClientRect(),dp=Math.min(2,devicePixelRatio||1);cn.width=r.width*dp;cn.height=r.height*dp;const q=cn.getContext('2d');q.setTransform(dp,0,0,dp,0,0);if(hs.length<2)return;
+ const x0=hs[0][0],x1=hs[hs.length-1][0]||1,y1=Math.max(...hs.map(h=>h[i]))||1;q.strokeStyle=col;q.lineWidth=2;q.beginPath();hs.forEach((h,j)=>{const X=10+(r.width-20)*(h[0]-x0)/((x1-x0)||1),Y=r.height-10-(r.height-36)*h[i]/y1;j?q.lineTo(X,Y):q.moveTo(X,Y);});q.stroke();
+ q.fillStyle=getComputedStyle(document.body).color;q.font='13px "Red Hat Text",system-ui';q.textAlign='right';q.fillText(sci(hs[hs.length-1][i])+u,r.width-10,20);});}
+function accUI(){pickUI(null);
+ const lst=[{k:'R',l:'Ring radius r',min:.05,max:5000,log:1,val:()=>A.R,set:v=>{A.R=v;aReset();},f:v=>sci(v)+' m'},{k:'dV',l:'Cavity potential difference ΔV',min:1,max:1e7,log:1,val:()=>A.dV,set:v=>A.dV=v,f:v=>sci(v)+' V'},
+  {k:'dd',l:'Cavity plate separation Δd',min:.005,max:1,log:1,val:()=>A.dd,set:v=>A.dd=v,f:v=>sci(v)+' m'},{k:'v0',l:'Injection speed v₁',min:.001,max:3e7,log:1,val:()=>A.v0,set:v=>{A.v0=v;aReset();},f:v=>sci(v)+' m/s'},
+  {k:'rate',l:'Laps per second (simulation)',min:.2,max:1e5,log:1,val:()=>A.rate,set:v=>A.rate=v,f:v=>sci(v)},{k:'Bman',l:'Manual magnetic field B',min:1e-6,max:20,log:1,val:()=>A.Bman,set:v=>{A.Bman=v;aReset();},f:v=>sci(v)+' T',h:'Used when B mode is manual. Watch the dashed red path: too weak drifts out, too strong drifts in.'},
+  {k:'ap',l:'Beam pipe half-width',min:.002,max:.5,log:1,val:()=>A.ap,set:v=>{A.ap=v;aReset();},f:v=>sci(v)+' m'},{k:'N',l:'Coil turns N',min:10,max:1e4,log:1,val:()=>A.N,set:v=>A.N=Math.round(v),f:v=>Math.round(v)+''},
+  {k:'Lc',l:'Coil length L',min:.05,max:3,log:1,val:()=>A.Lc,set:v=>A.Lc=v,f:v=>sci(v)+' m'},{k:'sp',l:'Distance between neighbouring particles',min:1e-7,max:1e-2,log:1,val:()=>A.sp,set:v=>A.sp=v,f:v=>sci(v)+' m'}];
+ const bm=selectCtl('bm','B mode',[['auto','Synchronized: B rises with v (a real synchrotron)'],['man','Manual: you set B (try a wrong value)']],A.auto?'auto':'man',v=>{A.auto=v==='auto';aReset();});
+ const vc=selectCtl('vac','Beam pipe',[['on','Vacuum on: air pumped out'],['off','Vacuum off: air left in the pipe']],A.vac?'on':'off',v=>{A.vac=v==='on';aReset();});
+ const fc=selectCtl('foc','Focusing magnets (hold the beam up)',[['on','On'],['off','Off: let gravity act']],A.foc?'on':'off',v=>{A.foc=v==='on';aReset();});
+ $('ctls').innerHTML=bm.html+vc.html+fc.html+lst.map(slider).join('');bm.bind();vc.bind();fc.bind();bindSliders(lst);
+ presets([['g12','Grade 12 proton ring'],['wb','Error: B too weak'],['sb','Error: B too strong'],['air','Error: no vacuum'],['oil','Error: oil drop (gravity)'],['dust','Error: dust grain'],['el','Electron ring'],['au','Gold-ion ring']],kk=>{
+  const base={pid:'p',R:5,dV:1e4,dd:.1,v0:2e6,auto:true,rate:3,vac:true,foc:true,ap:.05,ramp:true};
+  const S={g12:{},wb:{auto:false,Bman:.004151,ramp:false},sb:{auto:false,Bman:.004213,ramp:false},air:{vac:false},oil:{pid:'oil',R:1,dV:10,dd:.01,v0:.01,rate:1},dust:{pid:'dust',R:1,dV:10,dd:.01,v0:.01,rate:1},el:{pid:'e',dV:100,v0:1e6},au:{pid:'Au',R:20,dV:1e5,dd:.2,v0:1e6,rate:20}}[kk];
+  Object.assign(A,base,S);A.run=true;aReset();accUI();});
+ $('actions').innerHTML='<button class="btn pri" id="play">'+(A.run?'Pause':'Play')+'</button><button class="btn" id="rst">Reset</button><button class="btn" id="rmp">'+(A.ramp?'Ramp on':'Ramp off (hold speed)')+'</button>';
+ $('play').onclick=()=>{A.run=!A.run;$('play').textContent=A.run?'Pause':'Play';};$('rst').onclick=aReset;$('rmp').onclick=()=>{A.ramp=!A.ramp;$('rmp').textContent=A.ramp?'Ramp on':'Ramp off (hold speed)';};
+ $('sparks').style.display='';$('extra').innerHTML='';
+ $('info').innerHTML='<b>The big idea.</b> The cavity’s electric field does work on the particle (W = qΔV), so it speeds up. The magnets supply the centripetal force (qvB = mv²/r) but do no work. With r fixed, B must rise as v rises.<br><br><b>Three ways it fails</b> (try the Error presets): <b>wrong B</b> makes r = mv/qB differ from the ring, so the beam drifts into the wall (dashed red path); <b>gravity</b> pulls heavy objects like oil drops down faster than any magnet can hold them (dashed orange path); <b>air in the pipe</b> lets particles collide with air molecules and get knocked off course, which is why the pipe is a vacuum.';
+ $('foot').textContent='All formulas are from the SPH4U fields sheet. The pipe is drawn much wider than real so small drifts are visible. The model stops at 10% of the speed of light, where Grade 12 formulas stop being accurate.';
+ onChange=()=>{};libChanged=id=>{if(id)A.pid=id;aReset();renderLib({A:A.pid});};renderLib({A:A.pid});aMetrics();}
+
+/* =============== COLLIDE =============== */
+const C2={mode:'el',a:'p',b:'p',vA:2e6,vB:0,bp:.5,Bf:.2,EkeV:5e6,spread:4,t0:0,sel:null};
+let ES=null,MG=null,CL=null;
+function cReset(restart=true){if(restart)C2.t0=performance.now();C2.sel=null;if(C2.mode==='el'||C2.mode==='in')elReset();else if(C2.mode==='mag')magReset();else coulReset();}
+/* sandbox */
+function elReset(){const pa=P(C2.a),pb=P(C2.b),rad=m=>14+Math.min(18,2.2*Math.log10(m/9e-31));const rA=rad(pa.m),rB=rad(pb.m),sc=Math.min(W*.35,220)/Math.max(C2.vA,C2.vB,1e-9);
+ ES={A:{x:W*.12,y:H/2,vx:C2.vA,vy:0,r:rA,m:pa.m,tr:[]},B:{x:W*.62,y:H/2+C2.bp*(rA+rB),vx:-C2.vB,vy:0,r:rB,m:pb.m,tr:[]},sc,done:false,stuck:false};}
+function elStep(dt){const S=ES;if(!S)return;[S.A,S.B].forEach(o=>{o.x+=o.vx*S.sc*dt;o.y-=o.vy*S.sc*dt;o.tr.push([o.x,o.y]);if(o.tr.length>500)o.tr.shift();});
+ if(!S.done){const dx=S.B.x-S.A.x,dy=-(S.B.y-S.A.y),d=Math.hypot(dx,dy);if(d<=S.A.r+S.B.r){S.done=true;const nx=dx/d,ny=dy/d,a=S.A,b=S.B;
+  if(C2.mode==='el'){const rv=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rv>0){const f=2*rv/(a.m+b.m);a.vx-=f*b.m*nx;a.vy-=f*b.m*ny;b.vx+=f*a.m*nx;b.vy+=f*a.m*ny;}}
+  else{const vx=(a.m*a.vx+b.m*b.vx)/(a.m+b.m),vy=(a.m*a.vy+b.m*b.vy)/(a.m+b.m);a.vx=b.vx=vx;a.vy=b.vy=vy;S.stuck=true;}elMetrics();}}}
+function elDraw(){cx.clearRect(0,0,W,H);if(!ES)return;[[ES.A,'#ff5d8f',P(C2.a).s],[ES.B,'#4fc3f7',P(C2.b).s]].forEach(([o,col,lab])=>{cx.strokeStyle=col;cx.globalAlpha=.4;cx.lineWidth=2;cx.beginPath();o.tr.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke();cx.globalAlpha=1;
+ cx.fillStyle=col;cx.beginPath();cx.arc(o.x,o.y,o.r,0,7);cx.fill();txt(lab,o.x,o.y+5,'#070f26','center',14);const sp=Math.hypot(o.vx,o.vy);if(sp>0)arrow(o.x,o.y,o.x+o.vx/sp*(o.r+30),o.y-o.vy/sp*(o.r+30),'#fff',2);});
+ $('hud').innerHTML=(C2.mode==='el'?'Elastic: momentum and kinetic energy both conserved':'Perfectly inelastic: they stick together; momentum conserved, kinetic energy is not')+'<br>Press Run to replay';}
+function elMetrics(){const pa=P(C2.a),pb=P(C2.b),m1=pa.m,m2=pb.m,v1=C2.vA,v2=-C2.vB,S=ES;
+ const pb4=m1*v1+m2*v2,Kb=.5*m1*v1*v1+.5*m2*v2*v2,rows=[['Total momentum before','Σp = '+sci(pb4)+' kg·m/s','hot','Σp = m₁v₁ + m₂v₂'],['Total kinetic energy before',sci(Kb)+' J','','ΣE_k = ½m₁v₁² + ½m₂v₂²']];
+ const sheet=[];if(C2.bp===0&&C2.mode==='el'){const a1=(m1-m2)/(m1+m2)*v1+2*m2/(m1+m2)*v2,a2=(m2-m1)/(m1+m2)*v2+2*m1/(m1+m2)*v1;sheet.push(['Sheet formula: v₁′',sci(a1)+' m/s','','v₁′ = (m₁−m₂)/(m₁+m₂)·v₁ + 2m₂/(m₁+m₂)·v₂'],['Sheet formula: v₂′',sci(a2)+' m/s','','v₂′ = (m₂−m₁)/(m₁+m₂)·v₂ + 2m₁/(m₁+m₂)·v₁']);}
+ if(S&&S.done){const px=m1*S.A.vx+m2*S.B.vx,py=m1*S.A.vy+m2*S.B.vy,Ka=S.stuck?.5*(m1+m2)*(S.A.vx**2+S.A.vy**2):.5*m1*(S.A.vx**2+S.A.vy**2)+.5*m2*(S.B.vx**2+S.B.vy**2),ang=o=>Math.atan2(o.vy,o.vx)*180/Math.PI;
+  rows.push(['Total momentum after (x, y)',sci(px)+', '+sci(py)+' kg·m/s '+tick(px,pb4),'hot','conserved in x and in y'],['Total kinetic energy after',sci(Ka)+' J '+(C2.mode==='el'?tick(Ka,Kb):''),'',C2.mode==='el'?'elastic: conserved':'lost: '+sci(Kb-Ka)+' J ('+(100*(Kb-Ka)/Kb).toFixed(1)+'%)'],
+   [pa.n+' after',sci(Math.hypot(S.A.vx,S.A.vy))+' m/s at '+ang(S.A).toFixed(1)+'°','',''],[pb.n+' after',S.stuck?'moving together':sci(Math.hypot(S.B.vx,S.B.vy))+' m/s at '+ang(S.B).toFixed(1)+'°','',''],
+   ['Angle between the paths',S.stuck?'—':Math.abs(((ang(S.A)-ang(S.B)+540)%360)-180).toFixed(1)+'°','',m1===m2&&!C2.vB&&C2.mode==='el'&&C2.bp>0?'equal masses, one at rest: always 90°':'']);
+  if(C2.bp===0&&C2.mode==='el'){const a1=(m1-m2)/(m1+m2)*v1+2*m2/(m1+m2)*v2,a2=(m2-m1)/(m1+m2)*v2+2*m1/(m1+m2)*v1;sheet[0][1]+=' '+tick(S.A.vx,a1);sheet[1][1]+=' '+tick(S.B.vx,a2);}}
+ render([['Momentum and energy (Grade 12 collisions)',rows.concat(sheet)]]);}
+/* collision inside a magnetic field: measure the tracks */
+function arc(x,y,vx,vy,q,m,B,len){const pts=[],sp=Math.hypot(vx,vy);if(!q||!sp){for(let i=0;i<=60;i++)pts.push([x+vx/sp*len*i/60,y+vy/sp*len*i/60]);return{pts,r:Infinity};}
+ const r=m*sp/(Math.abs(q)*B),sg=Math.sign(q),ux=vx/sp,uy=vy/sp,cx0=x-sg*uy*r,cy0=y+sg*ux*r,a0=Math.atan2(y-cy0,x-cx0),span=Math.min(1.7*Math.PI,len/r);
+ for(let i=0;i<=120;i++){const a=a0+sg*span*i/120;pts.push([cx0+r*Math.cos(a),cy0+r*Math.sin(a)]);}return{pts,r};}
+function magReset(){const pa=P(C2.a),pb=P(C2.b),qa=pa.q*e,qb=pb.q*e,B=C2.Bf,vA=C2.vA;const al=Math.asin(Math.min(.95,C2.bp)),nx=Math.cos(al),ny=Math.sin(al),vn=vA*nx;
+ const fb=2*pa.m/(pa.m+pb.m),fa=2*pb.m/(pa.m+pb.m),vb=[fb*vn*nx,fb*vn*ny],va=[vA-fa*vn*nx,-fa*vn*ny];
+ const rA=qa?pa.m*vA/(Math.abs(qa)*B):Infinity;const ref=isFinite(rA)?rA:1;const sc=Math.min(W,H)*.32/ref;const len=Math.max(W,H)/sc;
+ const inc=arc(0,0,-vA,0,-qa,pa.m,B,Math.min(len*.6,isFinite(rA)?rA*2:len*.6));
+ MG={sc,B,tracks:[{nm:pa.n+' (before)',q:qa,m:pa.m,v:[vA,0],...inc,inc:1},{nm:pa.n+' (after)',q:qa,m:pa.m,v:va,...arc(0,0,va[0],va[1],qa,pa.m,B,len)},{nm:pb.n+' (after)',q:qb,m:pb.m,v:vb,...arc(0,0,vb[0],vb[1],qb,pb.m,B,len)}]};}
+function magDraw(){cx.clearRect(0,0,W,H);if(!MG)return;const ox=W*.5,oy=H*.5,sc=MG.sc,u=Math.min(1,(performance.now()-C2.t0)/2400);
+ for(let x=24;x<W;x+=48)for(let y=24;y<H;y+=48)bsym(x,y,false,5);
+ const cols=['#ffd86b','#ff5d8f','#4fc3f7'];MG.tracks.forEach((t,i)=>{const prog=t.inc?Math.min(1,u*2):Math.max(0,u*2-1);if(prog<=0)return;const n=Math.max(2,Math.floor(t.pts.length*prog));cx.strokeStyle=cols[i];cx.lineWidth=C2.sel===i?5:2.5;cx.setLineDash(t.q?[]:[7,6]);cx.beginPath();
+  for(let j=0;j<n;j++){const pp=t.inc?t.pts[t.pts.length-1-j]:t.pts[j];if(!pp)continue;const X=ox+pp[0]*sc,Y=oy-pp[1]*sc;j?cx.lineTo(X,Y):cx.moveTo(X,Y);}cx.stroke();cx.setLineDash([]);});
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(ox,oy,5,0,7);cx.fill();txt('collision point',ox+10,oy+20,'#e8ecf6',0,13);
+ $('hud').innerHTML=`Uniform B = ${sci(MG.B)} T into the screen ⊗ · yellow: ${P(C2.a).n} before · pink: after · blue: ${P(C2.b).n} after<br>Click a track to measure its radius`;}
+function magMetrics(){if(!MG)return;const t=MG.tracks,pa=P(C2.a),pb=P(C2.b);const meas=tr=>tr.q?Math.abs(tr.q)*MG.B*tr.r:null;
+ const pB=meas(t[0])??pa.m*C2.vA;const pAx=t[1].q?meas(t[1])*t[1].v[0]/Math.hypot(...t[1].v):pa.m*t[1].v[0],pAy=t[1].q?meas(t[1])*t[1].v[1]/Math.hypot(...t[1].v):pa.m*t[1].v[1];
+ const pBx=pb.m*t[2].v[0],pBy=pb.m*t[2].v[1];const Kb=pB*pB/(2*pa.m),Ka=(pAx*pAx+pAy*pAy)/(2*pa.m)+(pBx*pBx+pBy*pBy)/(2*pb.m);
+ const rows=[];if(C2.sel!=null){const s=t[C2.sel];rows.push(['Selected track',s.nm,'hot',s.q?(s.q>0?'bends anticlockwise → positive':'bends clockwise → negative'):'straight → no charge'],['Measured radius',s.q?'r = '+sci(s.r)+' m':'∞','hot','r = mv / qB'],['Momentum from the curve',s.q?'p = '+sci(meas(s))+' kg·m/s':'needs conservation of momentum','','qvB = mv²/r → p = mv = qBr'],['Speed',s.q?'v = '+sci(meas(s)/s.m)+' m/s':sci(Math.hypot(...s.v))+' m/s','','v = qBr / m'],['Kinetic energy',s.q?sci(meas(s)**2/(2*s.m))+' J':sci(.5*s.m*(s.v[0]**2+s.v[1]**2))+' J','','E_k = p² / 2m']);}
+ rows.push(['Momentum before (x)',sci(pB)+' kg·m/s','',t[0].q?'from the yellow track: p = qBr':'p = mv'],['Momentum after (x)',sci(pAx+pBx)+' kg·m/s '+tick(pB,pAx+pBx),'hot','Σp_x conserved'],['Momentum after (y)',sci(pAy+pBy)+' kg·m/s','','Σp_y = 0 before, so ≈ 0 after'],['Kinetic energy before → after',sci(Kb)+' → '+sci(Ka)+' J '+tick(Kb,Ka),'','elastic: E_k = p²/2m conserved']);
+ render([['Measuring tracks with a magnetic field',rows]]);}
+/* Coulomb collision: electric-field scattering */
+function coulReset(){const pa=P(C2.a),pb=P(C2.b),Ek=C2.EkeV*e,Qq=pa.q*pb.q*e*e;const r0=Math.abs(k*Qq)/Ek,sg=Math.sign(Qq);const paths=[],nB=41;
+ if(sg)for(let i=0;i<nB;i++){const b=C2.spread*(i/((nB-1)/2)-1);let x=-30,y=b,vx=1,vy=0,rmin=1e9,pts=[[x,y]];for(let s2=0;s2<40000;s2++){const r=Math.hypot(x,y),rs=Math.max(r,.06),h=Math.min(.05,Math.max(2e-4,.004*rs));const ax=sg*.5*x/rs**3,ay=sg*.5*y/rs**3;vx+=ax*h;vy+=ay*h;x+=vx*h;y+=vy*h;rmin=Math.min(rmin,r);if(s2%6===0)pts.push([x,y]);if(Math.abs(x)>32||Math.abs(y)>32)break;}
+  paths.push({pts,th:Math.atan2(vy,vx)*180/Math.PI,rmin,b});}
+ CL={r0,sg,paths,Ek,Qq};}
+function coulDraw(){cx.clearRect(0,0,W,H);if(!CL)return;const vw=Math.max(5,C2.spread*2.2),sc=Math.min(W,H)/(2*vw),ox=W/2,oy=H/2,u=Math.min(1,(performance.now()-C2.t0)/2500);
+ cx.strokeStyle='rgba(150,170,210,.25)';[1,2,4].forEach(r=>{cx.beginPath();cx.arc(ox,oy,r*sc,0,7);cx.stroke();});txt('1 r_min',ox+sc+4,oy-4,'#9fb3dd',0,12);
+ CL.paths.forEach(p=>{const n=Math.max(2,Math.floor(p.pts.length*u));const big=Math.abs(p.th)>90;cx.strokeStyle=big?'#ff5d8f':'rgba(255,216,107,.75)';cx.lineWidth=big?2.4:1.4;cx.beginPath();for(let j=0;j<n;j++){const X=ox+p.pts[j][0]*sc,Y=oy-p.pts[j][1]*sc;j?cx.lineTo(X,Y):cx.moveTo(X,Y);}cx.stroke();});
+ cx.fillStyle='#4fc3f7';cx.beginPath();cx.arc(ox,oy,7,0,7);cx.fill();txt(P(C2.b).s+' target',ox,oy+24,'#7fd3f0','center',13);
+ if(!CL.sg){txt('No electric force: one of them has no charge, so every path is straight',ox,oy-30,'#ff9bbb','center',15);}
+ $('hud').innerHTML=`${P(C2.a).n}s at ${eVs(CL.Ek)} toward a ${P(C2.b).n} · distances in units of r_min = ${sci(CL.r0)} m<br>Pink: bounced back more than 90°`;}
+function coulMetrics(){if(!CL||!CL.sg){render([['Electric-field collision',[['Charge product','0','hot','F = kq₁q₂/r² = 0']]]]);return;}const pa=P(C2.a),pb=P(C2.b),r=CL.r0,qa=Math.abs(pa.q*e),Q=Math.abs(pb.q*e),F=k*Q*qa/(r*r),v0=Math.sqrt(2*CL.Ek/pa.m);
+ const back=CL.paths.filter(p=>Math.abs(p.th)>90).length,small=CL.paths.filter(p=>Math.abs(p.th)<10).length,head=CL.paths[(CL.paths.length-1)/2];
+ if(CL.sg<0){render([['Collision through an electric field (Coulomb’s law only)',[['Attraction','opposite charges','hot','F = kQq/r² pulls them together, so there is no stopping point'],['Starting speed','v = '+sci(v0)+' m/s','','E_k = ½mv²'],['Force at distance '+sci(r)+' m','F = '+sci(F)+' N','','F = kQq / r²'],['Swung around (> 90°)',back+' of '+CL.paths.length,'','attraction bends paths around the target']]]]);return;}
+ render([['Collision through an electric field (Coulomb’s law only)',[['Closest approach, head-on','r_min = '+sci(r)+' m','hot','E_k = kQq / r → r = kQq / E_k'],['Simulated closest approach',sci(head.rmin*r)+' m '+(Math.abs(head.rmin-1)<.03?'<span class="ok">match ✓</span>':''),'','from F = kQq/r² and F = ma, step by step'],['Starting speed','v = '+sci(v0)+' m/s','','E_k = ½mv²'],
+  ['Field of the target there','ε = '+sci(k*Q/(r*r))+' N/C','','ε = kq / r²'],['Electric potential there','V = '+sci(k*Q/r)+' V','','V = kq / r'],['Largest force','F = '+sci(F)+' N','','F = kQq / r²'],['Largest acceleration','a = '+sci(F/pa.m)+' m/s²','','F_net = ma'],['Gravity between them there','F_G = '+sci(G*pa.m*pb.m/(r*r))+' N','','F_G = Gm₁m₂ / r²: ignore it'],
+  ['Bounced back (> 90°)',back+' of '+CL.paths.length,'hot',CL.sg>0?'only the ones aimed almost straight at the target':'attraction swings them around'],['Barely deflected (< 10°)',small+' of '+CL.paths.length,'','the farther away, the weaker the field']]]]);}
+function cDraw(dt){if(C2.mode==='el'||C2.mode==='in'){elStep(dt);elDraw();}else if(C2.mode==='mag')magDraw();else coulDraw();}
+function cMetrics(){if(C2.mode==='el'||C2.mode==='in')elMetrics();else if(C2.mode==='mag')magMetrics();else coulMetrics();}
+cv.addEventListener('click',ev=>{if(st.tab!=='collide'||C2.mode!=='mag'||!MG)return;const r=cv.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;let best=null,bd=16;MG.tracks.forEach((t,i)=>t.pts.forEach(p=>{const d=Math.hypot(W/2+p[0]*MG.sc-x,H/2-p[1]*MG.sc-y);if(d<bd){bd=d;best=i;}}));C2.sel=best;magMetrics();});
+function colUI(){const m=C2.mode;pickUI(m==='coul'?['Pick projectile','Pick target']:['Pick particle A','Pick particle B']);
+ const md=selectCtl('cm','Collision type',[['el','Elastic collision'],['in','Perfectly inelastic collision'],['mag','Collision inside a magnetic field (measure tracks)'],['coul','Collision through an electric field (Coulomb scattering)']],m,v=>{C2.mode=v;if(v==='coul'){C2.a='a';C2.b='Au';}colUI();});
+ let lst;if(m==='el'||m==='in')lst=[{k:'vA',l:'Speed of A (moving right)',min:1,max:3e7,log:1,val:()=>C2.vA,set:v=>{C2.vA=v;cReset();},f:v=>sci(v)+' m/s'},{k:'vB',l:'Speed of B (moving left)',min:0,max:3e7,step:1e5,val:()=>C2.vB,set:v=>{C2.vB=v;cReset();},f:v=>v?sci(v)+' m/s':'0 (at rest)'},{k:'bp',l:'Aim offset',min:0,max:.95,val:()=>C2.bp,set:v=>{C2.bp=v;cReset();},f:v=>v===0?'head-on (sheet formulas apply)':(v*100).toFixed(0)+'% of radii'}];
+ else if(m==='mag')lst=[{k:'vA',l:'Speed of A',min:1e3,max:3e7,log:1,val:()=>C2.vA,set:v=>{C2.vA=v;cReset();},f:v=>sci(v)+' m/s'},{k:'Bf',l:'Magnetic field B',min:1e-4,max:5,log:1,val:()=>C2.Bf,set:v=>{C2.Bf=v;cReset();},f:v=>sci(v)+' T',h:'B is the same everywhere; it changes the size of every circle, not momentum.'},{k:'bp',l:'Aim offset',min:0,max:.95,val:()=>C2.bp,set:v=>{C2.bp=v;cReset();},f:v=>v===0?'head-on':(v*100).toFixed(0)+'%'}];
+ else lst=[{k:'Ek',l:'Projectile kinetic energy',min:1e4,max:1e8,log:1,val:()=>C2.EkeV,set:v=>{C2.EkeV=v;cReset();},f:v=>eVs(v*e),h:'Gained by accelerating through ΔV: ΔE = qΔV.'},{k:'spread',l:'Beam width (in units of r_min)',min:.5,max:12,val:()=>C2.spread,set:v=>{C2.spread=v;cReset();},f:v=>'±'+(+v).toFixed(1)}];
+ $('ctls').innerHTML=md.html+lst.map(slider).join('');md.bind();bindSliders(lst);
+ presets(m==='coul'?[['ru','Alpha on gold (1911 experiment)'],['pc','Proton on carbon'],['eg','Electron near gold (attraction)']]:m==='mag'?[['pp','Proton hits proton'],['pa','Proton hits alpha'],['pn','Proton hits neutron (invisible!)']]:[['eq','Equal masses, one at rest'],['hl','Heavy hits light'],['lh','Light hits heavy']],kk=>{
+  const S={ru:{a:'a',b:'Au',EkeV:5e6,spread:4},pc:{a:'p',b:'C',EkeV:2e6,spread:4},eg:{a:'e',b:'Au',EkeV:1e5,spread:4},pp:{a:'p',b:'p',vA:2e6,Bf:.2,bp:.5},pa:{a:'p',b:'a',vA:2e6,Bf:.2,bp:.4},pn:{a:'p',b:'n',vA:2e6,Bf:.2,bp:.5},eq:{a:'p',b:'p',vA:2e6,vB:0,bp:.5},hl:{a:'a',b:'p',vA:2e6,vB:0,bp:0},lh:{a:'p',b:'a',vA:2e6,vB:0,bp:0}}[kk];Object.assign(C2,S);colUI();});
+ $('actions').innerHTML='<button class="btn pri" id="go">Run</button>';$('go').onclick=()=>{cReset();cMetrics();};
+ $('sparks').style.display='none';$('extra').innerHTML='';
+ $('info').innerHTML={el:'<b>Elastic.</b> Momentum is conserved in x and y, and so is kinetic energy. Head-on, the sheet’s v₁′ and v₂′ formulas predict the result exactly.',in:'<b>Perfectly inelastic.</b> They stick: m₁v₁ + m₂v₂ = (m₁ + m₂)v′. Momentum is conserved; some kinetic energy turns into other forms.',mag:'<b>How detectors measure particles.</b> In a magnetic field every charged particle moves in a circle: qvB = mv²/r, so p = qBr. Measure each radius and you know each momentum, then check that momentum is conserved. A neutral particle leaves a straight, invisible path; conservation of momentum tells you what it carried.',coul:'<b>A collision with no contact.</b> The projectile never touches the target: the electric field pushes it away (F = kQq/r²). Energy conservation, E_k = kQq/r, gives the closest approach. Most particles pass far away and barely bend; only the ones aimed straight at the centre bounce back. That is how Rutherford found that the positive charge in an atom is packed into a tiny centre.'}[m];
+ $('foot').textContent=m==='coul'?'Paths are calculated step by step from F = kQq/r² and F = ma, the same way physics engines work.':'All formulas from the SPH4U sheet.';
+ onChange=()=>{cMetrics();};libChanged=id=>{if(id){if(pickSlot==='A')C2.a=id;else C2.b=id;}colUI();};renderLib({A:C2.a,B:C2.b});cReset();cMetrics();}
+
+/* =============== CONNECTIONS =============== */
+const X2={pid:'p',v1:0,dV:2000,dd:.02,B:.1,N:500,Lc:.2};
+let xT=0;
+function xCalc(){const p=P(X2.pid),q=Math.abs(p.q*e),m=p.m,eps=X2.dV/X2.dd,F=q*eps,a=F/m,v2=Math.sqrt(X2.v1**2+2*a*X2.dd),v2E=Math.sqrt(X2.v1**2+2*q*X2.dV/m),dt=2*X2.dd/(X2.v1+v2),pm=m*v2,r=q?pm/(q*X2.B):Infinity,T=q?2*Math.PI*m/(q*X2.B):Infinity,I=X2.B*X2.Lc/(mu0*X2.N);return{p,q,m,eps,F,a,v2,v2E,dt,pm,r,T,I,Fm:q*v2*X2.B,Ek:.5*m*v2*v2};}
+function xDraw(dt){xT+=dt;const k2=xCalc(),pos=k2.p.q>0;cx.clearRect(0,0,W,H);const x1=W*.08,x2=W*.24,yc=H*.55;
+ cx.fillStyle=pos?'#ff5d8f':'#4fc3f7';cx.fillRect(x1-6,H*.2,6,H*.7);cx.fillStyle=pos?'#4fc3f7':'#ff5d8f';cx.fillRect(x2,H*.2,6,H*.7);
+ txt(pos?'+':'−',x1-3,H*.18,'#fff','center',20);txt(pos?'−':'+',x2+3,H*.18,'#fff','center',20);txt('ΔV = '+sci(X2.dV)+' V',(x1+x2)/2,H*.95,'#f3c066','center',13);
+ for(let j=0;j<6;j++){const y=H*.25+j*H*.12;arrow(x1+6,y,x2-6,y,'rgba(243,192,102,.55)',2);}txt('ε',(x1+x2)/2,H*.25-8,'#f3c066','center',16);
+ if(!k2.q){txt('No charge: no force from either field',W*.6,H*.5,'#ff9bbb','center',16);return;}
+ const n=9;for(let i=0;i<=n;i++){const t=k2.dt*i/n,d=X2.v1*t+.5*k2.a*t*t,x=x1+(x2-x1)*d/X2.dd;cx.fillStyle='#ffe3a8';cx.beginPath();cx.arc(x,yc,4,0,7);cx.fill();}
+ txt('equal Δt',(x1+x2)/2,yc+24,'#e8ecf6','center',12);
+ const mx=W*.32;cx.fillStyle='rgba(32,168,216,.08)';cx.fillRect(mx,70,W-mx-8,H-78);for(let x=mx+20;x<W-10;x+=40)for(let y=90;y<H-50;y+=40)bsym(x,y,!pos,5);
+ txt('B = '+sci(X2.B)+' T '+(pos?'into screen ⊗':'out of screen ⊙'),mx+12,H-34,'#7fd3f0',0,13);
+ const lands=LIB.filter(p=>p.q>0).map(p=>{const q=p.q*e,v=Math.sqrt(X2.v1**2+2*q*X2.dV/p.m);return{p,d:2*p.m*v/(q*X2.B)};});const dmax=Math.max(2*k2.r,...lands.filter(L2=>['p','d','a'].includes(L2.p.id)).map(L2=>L2.d)),scl=Math.min(yc-84,(W-mx)*.8)/dmax,R=k2.r*scl,cyc=yc-R;cx.strokeStyle='rgba(255,216,107,.8)';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(x2,yc);cx.lineTo(mx,yc);cx.arc(mx,cyc,R,Math.PI/2,-Math.PI/2,true);cx.stroke();
+ cx.setLineDash([5,5]);cx.strokeStyle='rgba(232,236,246,.5)';cx.beginPath();cx.moveTo(mx,cyc);cx.lineTo(mx+R,cyc);cx.stroke();cx.setLineDash([]);txt('r = mv/qB = '+sci(k2.r)+' m',mx+R+14,cyc+5,'#e8ecf6',0,13);
+ const ph=(xT*.25)%1,an=Math.PI/2-Math.PI*ph,px=mx+R*Math.cos(an),py=cyc+R*Math.sin(an);arrow(px,py,px+(mx-px)*.35,py+(cyc-py)*.35,'#7fd3f0',3);txt('F_m',px+(mx-px)*.35+6,py+(cyc-py)*.35,'#7fd3f0',0,14);
+ cx.fillStyle='#ffe3a8';cx.beginPath();cx.arc(px,py,7,0,7);cx.fill();
+ // where other particles land (same ΔV, same B): a mass spectrometer
+ const land=lands;
+ cx.strokeStyle='#e8ecf6';cx.lineWidth=2;cx.beginPath();cx.moveTo(mx,yc+6);cx.lineTo(mx,72);cx.stroke();
+ const grp={};land.forEach(L2=>{const yy=Math.round(yc-L2.d*scl);if(yy<78||yy>yc)return;(grp[yy]=grp[yy]||[]).push(L2.p);});Object.entries(grp).forEach(([yy,ps])=>{const me=ps.some(p=>p.id===X2.pid);cx.fillStyle=me?'#e0115f':'#9fb3dd';cx.fillRect(mx-12,yy-1.5,12,3);txt(ps.map(p=>p.s).join(' & '),mx-16,+yy+4,cx.fillStyle,'right',12);});
+ txt('landing spots for other ions (same ΔV and B): a mass spectrometer',mx+12,H-14,'#9fb3dd',0,12);
+ $('hud').innerHTML=`${k2.p.n}: accelerated by the electric field (left), bent by the magnetic field (right) · not to scale`;}
+function xMetrics(){const k2=xCalc();if(!k2.q){render([['The chain',[['Charge','0','hot','no force in either field']]]]);return;}
+ render([['Follow the chain: each step uses one formula from the sheet',[
+  ['Step 1 · field between the plates','ε = '+sci(k2.eps)+' N/C','hot','ε = ΔV / Δd'],['Step 2 · force on the particle','F = '+sci(k2.F)+' N','','F = εq'],['Step 3 · acceleration','a = '+sci(k2.a)+' m/s²','','F_net = ma'],['Step 4 · exit speed (kinematics)','v₂ = '+sci(k2.v2)+' m/s','hot','v₂² = v₁² + 2aΔd'],
+  ['Step 4 · exit speed (energy)','v₂ = '+sci(k2.v2E)+' m/s '+tick(k2.v2,k2.v2E),'','qΔV = ½mv₂² − ½mv₁²'],['Step 5 · time between the plates','Δt = '+sci(k2.dt)+' s','','Δd = ½(v₁ + v₂)Δt'],['Step 6 · momentum (impulse)','p = '+sci(X2.v1*k2.m+k2.F*k2.dt)+' kg·m/s '+tick(k2.pm,X2.v1*k2.m+k2.F*k2.dt),'','J = FΔt = Δp'],['Step 6 · momentum (energy)','p = '+sci(Math.sqrt(2*k2.m*k2.Ek))+' kg·m/s '+tick(k2.pm,Math.sqrt(2*k2.m*k2.Ek)),'','p = √(2mE_k)'],
+  ['Step 7 · magnetic force','F_m = '+sci(k2.Fm)+' N','','F_m = qvB sin 90°'],['Step 8 · radius of the path','r = '+sci(k2.r)+' m','hot','qvB = mv²/r → r = mv / qB'],['Step 9 · time for a half circle','t = '+sci(k2.T/2)+' s','','T = 2πr/v = 2πm/qB'],['Step 10 · frequency to keep in step','f = '+sci(1/k2.T)+' Hz','','f = 1 / T'],
+  ['Step 11 · coil current for this B','I = '+sci(k2.I)+' A','hot','B_coil = μ₀NI / L'],['Step 12 · gravity check','F_g = '+sci(k2.m*g)+' N','','F_g = mg vs F_m = '+sci(k2.Fm)+' N']]]]);}
+function conUI(){pickUI(null);const lst=[{k:'v1',l:'Starting speed v₁',min:0,max:1e6,step:1000,val:()=>X2.v1,set:v=>X2.v1=v,f:v=>v?sci(v)+' m/s':'0 (from rest)'},{k:'dV',l:'Potential difference ΔV',min:1,max:1e6,log:1,val:()=>X2.dV,set:v=>X2.dV=v,f:v=>sci(v)+' V'},{k:'dd',l:'Plate separation Δd',min:.001,max:.5,log:1,val:()=>X2.dd,set:v=>X2.dd=v,f:v=>sci(v)+' m'},
+  {k:'B',l:'Magnetic field B',min:1e-4,max:5,log:1,val:()=>X2.B,set:v=>X2.B=v,f:v=>sci(v)+' T'},{k:'N',l:'Coil turns N',min:10,max:1e4,log:1,val:()=>X2.N,set:v=>X2.N=Math.round(v),f:v=>Math.round(v)+''},{k:'Lc',l:'Coil length L',min:.02,max:2,log:1,val:()=>X2.Lc,set:v=>X2.Lc=v,f:v=>sci(v)+' m'}];
+ $('ctls').innerHTML=lst.map(slider).join('');bindSliders(lst);
+ presets([['ms','Mass spectrometer (from rest)'],['cy','Half a cyclotron lap'],['el','Electron gun']],kk=>{Object.assign(X2,{ms:{pid:'p',v1:0,dV:2000,dd:.02,B:.1},cy:{pid:'p',v1:0,dV:5e4,dd:.05,B:1.2},el:{pid:'e',v1:0,dV:500,dd:.01,B:.001}}[kk]);conUI();});
+ $('actions').innerHTML='';$('sparks').style.display='none';
+ $('extra').innerHTML=`<div class="card" style="margin-top:12px"><h3 style="font-size:19px">Three fields, one pattern</h3><div class="scroll"><table class="an"><tr><th></th><th>Gravitational</th><th>Electric</th><th>Magnetic</th></tr>
+ <tr><td>Field from a source</td><td>g = GM / r²</td><td>ε = kq / r²</td><td>B = μ₀I / 2πr (wire), μ₀NI / L (coil)</td></tr>
+ <tr><td>Force on an object</td><td>F = mg</td><td>F = εq</td><td>F = qvB sin θ</td></tr>
+ <tr><td>Force between two objects</td><td>F = Gm₁m₂ / r²</td><td>F = kq₁q₂ / r²</td><td>F/ℓ = μ₀I₁I₂ / 2πr</td></tr>
+ <tr><td>Potential energy</td><td>E_g = −GMm / r</td><td>E_e = kQq / r</td><td>none: F ⊥ v, so W = 0</td></tr>
+ <tr><td>Circular motion</td><td>v = √(GM / r) (orbits)</td><td>v = √(kQq / mr) (opposite charges)</td><td>v = qBr / m (any charge)</td></tr>
+ <tr><td>Can it change speed?</td><td>yes</td><td>yes: this is the accelerator</td><td>no: it only steers</td></tr></table></div>
+ <p class="note">The deep connection: gravity and electric fields both follow an inverse-square law and store energy, so they can speed things up. The magnetic force is always perpendicular to motion, so it never does work: it can only steer. An accelerator needs both: ε to add energy, B to bend the path.</p></div>`;
+ $('info').innerHTML='<b>One particle, every formula.</b> The left side is a pair of parallel plates (electric field); the dots are equally spaced in time, so their growing gaps show acceleration. The right side is a magnetic field. Each step below feeds the next, and where two formulas can find the same quantity, both are shown and checked. The tick marks on the left edge show where other ions land. Ions with the same m/q (like deuterons and alpha particles) land in the same spot, because r = √(2mΔV/q) / B.';
+ $('foot').textContent='Uses only SPH4U formula-sheet relationships. Not to scale.';
+ onChange=()=>{xMetrics();};libChanged=id=>{if(id)X2.pid=id;renderLib({A:X2.pid});xMetrics();};renderLib({A:X2.pid});xMetrics();}
+
+/* =============== shell =============== */
+function show(){const t=(location.hash||'#accelerate').slice(1);st.tab=['accelerate','collide','connections'].includes(t)?t:'accelerate';
+ document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===st.tab?'page':'false'));
+ $('libh').textContent=st.tab==='collide'?'Particle library: choose A and B':'Particle library';fit();alertMsg('');
+ if(st.tab==='accelerate'){if(!AS)aReset();accUI();}else if(st.tab==='collide')colUI();else conUI();}
+addEventListener('hashchange',show);
+let last=0,mt=0;
+function loop(t){const dt=Math.min(.05,(t-(last||t))/1000);last=t;mt+=dt;
+ if(st.tab==='accelerate'){aStep(dt);aDraw();if(mt>.15){aMetrics();sparks();mt=0;}}else if(st.tab==='collide')cDraw(dt);else xDraw(dt);
+ requestAnimationFrame(loop);}
+show();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
