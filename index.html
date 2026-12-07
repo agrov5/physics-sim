@@ -57,7 +57,7 @@ table.an th{font-family:'Red Hat Display',system-ui,sans-serif}
 <div><h1>Particle Accelerator Lab</h1></div>
 
 </div>
-<nav class="tabs"><a href="#accelerate" data-t="accelerate">Accelerate</a><a href="#collide" data-t="collide">Collide</a><a href="#connections" data-t="connections">Connections</a></nav>
+<nav class="tabs"><a href="#accelerate" data-t="accelerate">Accelerate</a></nav>
 </header>
 <style>
 .wrap{max-width:1320px;margin:0 auto;padding:20px max(4vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
@@ -284,7 +284,7 @@ function accUI(){pickUI(null);
  $('play').onclick=()=>{A.run=!A.run;$('play').textContent=A.run?'Pause':'Play';};$('rst').onclick=aReset;$('rmp').onclick=()=>{A.ramp=!A.ramp;$('rmp').textContent=A.ramp?'Ramp on':'Ramp off (hold speed)';};
  $('sparks').style.display='';$('extra').innerHTML='';
  $('info').innerHTML='<b>The big idea.</b> The cavity’s electric field does work on the particle (W = qΔV), so it speeds up. The magnets supply the centripetal force (qvB = mv²/r) but do no work. With r fixed, B must rise as v rises.<br><br><b>Three ways it fails</b> (try the Error presets): <b>wrong B</b> makes r = mv/qB differ from the ring, so the beam drifts into the wall (dashed red path); <b>gravity</b> pulls heavy objects like oil drops down faster than any magnet can hold them (dashed orange path); <b>air in the pipe</b> lets particles collide with air molecules and get knocked off course, which is why the pipe is a vacuum.';
- $('foot').textContent='All formulas are from the SPH4U fields sheet. The pipe is drawn much wider than real so small drifts are visible. The model stops at 10% of the speed of light, where Grade 12 formulas stop being accurate.';
+ $('foot').textContent='';
  onChange=()=>{};libChanged=id=>{if(id)A.pid=id;aReset();renderLib({A:A.pid});};renderLib({A:A.pid});aMetrics();}
 
 /* =============== COLLIDE =============== */
@@ -412,7 +412,7 @@ function conUI(){pickUI(null);const lst=[{k:'v1',l:'Starting speed v₁',min:0,m
  onChange=()=>{xMetrics();};libChanged=id=>{if(id)X2.pid=id;renderLib({A:X2.pid});xMetrics();};renderLib({A:X2.pid});xMetrics();}
 
 /* =============== shell =============== */
-function show(){const t=(location.hash||'#accelerate').slice(1);st.tab=['accelerate','collide','connections'].includes(t)?t:'accelerate';
+function show(){const t=(location.hash||'#accelerate').slice(1);st.tab='accelerate';
  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===st.tab?'page':'false'));
  $('libh').textContent=st.tab==='collide'?'Particle library: choose A and B':'Particle library';fit();alertMsg('');
  if(st.tab==='accelerate'){if(!AS)aReset();accUI();}else if(st.tab==='collide')colUI();else conUI();}
